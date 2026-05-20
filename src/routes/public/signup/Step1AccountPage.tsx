@@ -88,6 +88,13 @@ export function Step1AccountPage(): React.JSX.Element {
     const { password, ...nonSecretValues } = values
     setWizardPassword(password)
     writeWizardDraftStep('step1', nonSecretValues)
+    // Pendo Track Event: signup funnel step completed
+    if (typeof pendo !== 'undefined') {
+      pendo.track('signup_step_completed', {
+        step_number: 1,
+        step_name: 'account',
+      })
+    }
     navigate('/signup/details')
   })
 

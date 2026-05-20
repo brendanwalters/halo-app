@@ -103,6 +103,23 @@ export function WorkspaceTab(): React.JSX.Element | null {
         icon: <IconCheck size={18} />,
         autoClose: 3000,
       })
+      // Pendo Track Event: workspace settings updated
+      if (typeof pendo !== 'undefined') {
+        const changed: string[] = []
+        if (values.companyName !== workspace.companyName) changed.push('companyName')
+        if (values.companySize !== workspace.companySize) changed.push('companySize')
+        if (values.industry !== workspace.industry) changed.push('industry')
+        if (values.planTier !== workspace.planTier) changed.push('planTier')
+        pendo.track('workspace_updated', {
+          fields_changed: changed.join(','),
+          company_name: values.companyName,
+          company_size: values.companySize,
+          industry: values.industry,
+          plan_tier: values.planTier,
+          previous_plan_tier: workspace.planTier,
+          workspace_id: workspace.id,
+        })
+      }
       form.reset(values)
       // SET-05 deferred to Phase 6 — pendo.identify (or pendo.updateOptions
       // for account metadata) slots in here once PendoBridge is real.

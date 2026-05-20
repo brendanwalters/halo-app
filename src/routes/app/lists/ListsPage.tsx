@@ -130,9 +130,22 @@ export function ListsPage(): React.JSX.Element {
             priorityValue={priorityFilter}
             assigneeValue={assigneeFilter}
             onChange={(next) => {
+              const nextStatus = next.status !== undefined ? next.status : statusFilter
+              const nextPriority = next.priority !== undefined ? next.priority : priorityFilter
+              const nextAssignee = next.assignee !== undefined ? next.assignee : assigneeFilter
               if (next.status !== undefined) setStatusFilter(next.status)
               if (next.priority !== undefined) setPriorityFilter(next.priority)
               if (next.assignee !== undefined) setAssigneeFilter(next.assignee)
+              // Pendo Track Event: task list filtered
+              if (typeof pendo !== 'undefined') {
+                pendo.track('tasks_filtered', {
+                  status_filter: nextStatus,
+                  priority_filter: nextPriority,
+                  assignee_filter: nextAssignee,
+                  total_task_count: allTasks.length,
+                  workspace_id: workspaceId,
+                })
+              }
             }}
           />
           {filteredTasks.length === 0 && filtersActive ? (
@@ -149,6 +162,24 @@ export function ListsPage(): React.JSX.Element {
                   // fall back to 'todo' for legacy tasks without prevStatus.
                   status: nextDone ? 'done' : (task.prevStatus ?? 'todo'),
                 })
+                // Pendo Track Event: task completed or reopened
+                if (typeof pendo !== 'undefined') {
+                  if (nextDone) {
+                    pendo.track('task_completed', {
+                      task_id: task.id,
+                      task_priority: task.priority,
+                      has_assignee: Boolean(task.assignee?.id),
+                      workspace_id: workspaceId,
+                    })
+                  } else {
+                    pendo.track('task_reopened', {
+                      task_id: task.id,
+                      restored_status: task.prevStatus ?? 'todo',
+                      task_priority: task.priority,
+                      workspace_id: workspaceId,
+                    })
+                  }
+                }
                 refresh()
               }}
             />
@@ -195,6 +226,15 @@ export function ListsPage(): React.JSX.Element {
               icon: <IconTrash size={18} />,
               autoClose: 3000,
             })
+            // Pendo Track Event: task deleted
+            if (typeof pendo !== 'undefined') {
+              pendo.track('task_deleted', {
+                task_id: deleteTarget.id,
+                task_status: deleteTarget.status,
+                task_priority: deleteTarget.priority,
+                workspace_id: workspaceId,
+              })
+            }
             refresh()
           }
         }}

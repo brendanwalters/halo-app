@@ -93,6 +93,13 @@ export function Step3CompanyPage(): React.JSX.Element {
 
   const onSubmit = form.handleSubmit((values) => {
     writeWizardDraftStep('step3', values)
+    // Pendo Track Event: signup funnel step completed
+    if (typeof pendo !== 'undefined') {
+      pendo.track('signup_step_completed', {
+        step_number: 3,
+        step_name: 'company',
+      })
+    }
     navigate('/signup/preferences')
   })
 

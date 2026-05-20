@@ -70,6 +70,10 @@ export function SignInPage(): React.JSX.Element {
       .getState()
       .signInWithCredentials(values.email, values.password)
     if (result.ok) {
+      // Pendo Track Event: returning user sign-in
+      if (typeof pendo !== 'undefined') {
+        pendo.track('signin_completed', {})
+      }
       navigate('/app', { replace: true })
       return
     }
@@ -77,6 +81,12 @@ export function SignInPage(): React.JSX.Element {
     // modes (Plan 02-05 collapses "user not found", "wrong password", and the
     // defensive "missing workspace" branch into one variant — username
     // enumeration mitigation T-02-45 at the API surface).
+    // Pendo Track Event: failed sign-in attempt
+    if (typeof pendo !== 'undefined') {
+      pendo.track('signin_failed', {
+        failure_reason: 'invalid_credentials',
+      })
+    }
     setCredError(result.reason)
   })
 
