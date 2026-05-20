@@ -18,7 +18,7 @@
  * The flat sibling shape is explicitly accepted per UI-SPEC line 840.
  */
 
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useEffect, useRef } from 'react'
 import { Stack, Title } from '@mantine/core'
 import { useDebouncedValue } from '@mantine/hooks'
 import { listHelpArticles } from '../../../help/helpArticles'
@@ -43,6 +43,20 @@ export function HelpPage(): React.JSX.Element {
       return haystack.includes(needle)
     })
   }, [allArticles, debouncedQuery])
+
+  // Pendo Track Event: help searched (fires when debounced query settles to non-empty)
+  const prevDebouncedRef = useRef(debouncedQuery)
+  useEffect(() => {
+    if (debouncedQuery === prevDebouncedRef.current) return
+    prevDebouncedRef.current = debouncedQuery
+    if (debouncedQuery.trim() !== '' && typeof pendo !== 'undefined') {
+      pendo.track('help_searched', {
+        query: debouncedQuery.trim(),
+        results_count: filtered.length,
+        has_results: filtered.length > 0,
+      })
+    }
+  }, [debouncedQuery, filtered.length])
 
   return (
     <Stack gap="lg">

@@ -124,6 +124,15 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   },
 
   signOut: async () => {
+    // Pendo Track Event: user signed out (fire before session is cleared)
+    if (typeof pendo !== 'undefined') {
+      const v = get().currentVisitor
+      const w = get().currentWorkspace
+      pendo.track('signout_completed', {
+        visitor_id: v?.id ?? '',
+        workspace_id: w?.id ?? '',
+      })
+    }
     get().clearSession()
     clearWizardDraft()
     return Promise.resolve()

@@ -173,6 +173,20 @@ export function Step4PreferencesPage(): React.JSX.Element {
       // halo:v1:session and updates the in-memory store atomically.
       useAuthStore.getState().signInFromVisitor(visitor, workspace)
 
+      // Pendo Track Event: signup funnel conversion
+      if (typeof pendo !== 'undefined') {
+        pendo.track('signup_completed', {
+          plan_tier: s3.planTier,
+          company_size: s3.companySize,
+          industry: s3.industry,
+          primary_use_case: step4Values.primaryUseCase,
+          team_size: step4Values.teamSize,
+          goals_count: step4Values.topGoals.length,
+          job_title: s2.jobTitle,
+          role: s2.role,
+        })
+      }
+
       // Clear the wizard draft — the plaintext-password retention window
       // (T-02-17) ends here. sessionStorage[halo:v1:signup:draft] is removed.
       clearWizardDraft()

@@ -118,7 +118,20 @@ export function ReportsPage(): React.JSX.Element {
           variant="outline"
           leftSection={<IconDownload size={16} />}
           pendoId={PENDO_IDS.reports.csvExport}
-          onClick={() => exportTasksToCsv(filteredTasks)}
+          onClick={() => {
+            exportTasksToCsv(filteredTasks)
+            // Pendo Track Event: CSV report exported
+            if (typeof pendo !== 'undefined') {
+              pendo.track('report_exported_csv', {
+                task_count: filteredTasks.length,
+                date_range_start: dateRange[0]?.toISOString() ?? '',
+                date_range_end: dateRange[1]?.toISOString() ?? '',
+                assignee_filter: assignee,
+                status_filters: statusFilter.join(','),
+                workspace_id: workspaceId,
+              })
+            }
+          }}
           disabled={filteredTasks.length === 0}
         >
           Export CSV
@@ -131,9 +144,45 @@ export function ReportsPage(): React.JSX.Element {
         dateRange={dateRange}
         assignee={assignee}
         statusFilter={statusFilter}
-        onDateRangeChange={setDateRange}
-        onAssigneeChange={setAssignee}
-        onStatusChange={setStatusFilter}
+        onDateRangeChange={(range) => {
+          setDateRange(range)
+          if (typeof pendo !== 'undefined') {
+            pendo.track('reports_filtered', {
+              date_range_start: range[0]?.toISOString() ?? '',
+              date_range_end: range[1]?.toISOString() ?? '',
+              assignee_filter: assignee,
+              status_filters: statusFilter.join(','),
+              total_task_count: allTasks.length,
+              workspace_id: workspaceId,
+            })
+          }
+        }}
+        onAssigneeChange={(val) => {
+          setAssignee(val)
+          if (typeof pendo !== 'undefined') {
+            pendo.track('reports_filtered', {
+              date_range_start: dateRange[0]?.toISOString() ?? '',
+              date_range_end: dateRange[1]?.toISOString() ?? '',
+              assignee_filter: val,
+              status_filters: statusFilter.join(','),
+              total_task_count: allTasks.length,
+              workspace_id: workspaceId,
+            })
+          }
+        }}
+        onStatusChange={(val) => {
+          setStatusFilter(val)
+          if (typeof pendo !== 'undefined') {
+            pendo.track('reports_filtered', {
+              date_range_start: dateRange[0]?.toISOString() ?? '',
+              date_range_end: dateRange[1]?.toISOString() ?? '',
+              assignee_filter: assignee,
+              status_filters: val.join(','),
+              total_task_count: allTasks.length,
+              workspace_id: workspaceId,
+            })
+          }
+        }}
       />
 
       <ReportsChart tasks={filteredTasks} dateRange={dateRange} />

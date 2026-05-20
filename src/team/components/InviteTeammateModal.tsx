@@ -118,6 +118,14 @@ export function InviteTeammateModal({
       autoClose: 3000,
     })
 
+    // Pendo Track Event: teammate invited
+    if (typeof pendo !== 'undefined') {
+      pendo.track('teammate_invited', {
+        invitee_role: values.workspaceRole,
+        workspace_id: workspaceId,
+      })
+    }
+
     onSuccess()
     onClose()
   })
