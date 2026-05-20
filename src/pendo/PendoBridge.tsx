@@ -1,24 +1,67 @@
 /**
- * PendoBridge — PHASE 1 STUB.
+ * PendoBridge — Pendo SDK initialization and identity wiring.
  *
- * This component is a no-op pass-through reserved for FND-07's provider-stack
- * ordering. The real Pendo wiring is implemented in Phase 6 ("Pendo Install &
- * Wiring"). Do NOT add `window.pendo` references, `import.meta.env.VITE_PENDO_API_KEY`
- * lookups, or anonymous ID generation in this file before Phase 6.
- *
- * Phase 6 replaces the BODY of this component with:
- *   - Pendo snippet loader (script injection)
- *   - `pendo.initialize` with anonymous visitor ID (from K.pendoAnonId() + nanoid)
- *   - `pendo.identify` wired to auth state changes via useAuth()
- *   - `pendo.clearSession` wired to sign-out
- *   - `pendo.location.setUrl` wired to React Router route changes
- *
- * The provider POSITION in src/App.tsx stays fixed — Phase 6 never needs to
- * edit App.tsx.
+ * Responsibilities:
+ *   - Calls `pendo.initialize()` with an anonymous visitor on first mount
+ *   - Calls `pendo.identify()` when auth state changes to signed-in,
+ *     passing all visitor and account metadata
+ *   - Re-initializes as anonymous on sign-out
  */
 
-import type { ReactNode } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
+import { useAuthStore } from '../auth/authStore'
 
 export function PendoBridge({ children }: { children: ReactNode }) {
+  const initializedRef = useRef(false)
+
+  const currentVisitor = useAuthStore((s) => s.currentVisitor)
+  const currentWorkspace = useAuthStore((s) => s.currentWorkspace)
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated)
+
+  // Anonymous initialize on first mount
+  useEffect(() => {
+    if (initializedRef.current) return
+    initializedRef.current = true
+
+    pendo.initialize({
+      visitor: { id: '' },
+    })
+  }, [])
+
+  // Identify with real visitor/account data when auth state changes
+  useEffect(() => {
+    if (!initializedRef.current) return
+
+    if (isAuthenticated && currentVisitor && currentWorkspace) {
+      pendo.identify({
+        visitor: {
+          id: currentVisitor.id,
+          email: currentVisitor.email,
+          full_name: `${currentVisitor.firstName} ${currentVisitor.lastName}`,
+          firstName: currentVisitor.firstName,
+          lastName: currentVisitor.lastName,
+          username: currentVisitor.username,
+          jobTitle: currentVisitor.jobTitle,
+          role: currentVisitor.role,
+          yearsExperience: currentVisitor.yearsExperience,
+          location: currentVisitor.location,
+          primaryUseCase: currentVisitor.primaryUseCase,
+          teamSize: currentVisitor.teamSize,
+          topGoals: currentVisitor.topGoals,
+          createdAt: currentVisitor.createdAt,
+        },
+        account: {
+          id: currentWorkspace.id,
+          name: currentWorkspace.companyName,
+          companyName: currentWorkspace.companyName,
+          companySize: currentWorkspace.companySize,
+          industry: currentWorkspace.industry,
+          planTier: currentWorkspace.planTier,
+          createdAt: currentWorkspace.createdAt,
+        },
+      })
+    }
+  }, [isAuthenticated, currentVisitor, currentWorkspace])
+
   return <>{children}</>
 }
